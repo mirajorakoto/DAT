@@ -1,122 +1,112 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import React, { useEffect, useState } from 'react';
+import Sidebar from './components/Sidebar.jsx';
+import Home from './components/Home.jsx';
+import CourseMap from './components/CourseMap.jsx';
+import CourseViewer from './components/CourseViewer.jsx';
+import Flashcards from './components/Flashcards.jsx';
+import Quiz from './components/Quiz.jsx';
+import Methodologie from './components/Methodologie.jsx';
+import CasPratique from './components/CasPratique.jsx';
 
-function App() {
-  const [count, setCount] = useState(0)
+const PROGRESS_KEY = 'andry-droit-travail-progress-v1';
+const EXAM_KEY = 'andry-droit-travail-exam-date-v1';
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
 }
 
-export default App
+function defaultExamDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  return d.toISOString().slice(0, 10);
+}
+
+export default function App() {
+  const [view, setView] = useState('home');
+  const [lang, setLang] = useState('fr');
+  const [activeChapterId, setActiveChapterId] = useState(null);
+  const [progress, setProgress] = useState(loadProgress);
+  const [examDate, setExamDate] = useState(() => localStorage.getItem(EXAM_KEY) || defaultExamDate());
+
+  useEffect(() => {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  }, [progress]);
+
+  useEffect(() => {
+    localStorage.setItem(EXAM_KEY, examDate);
+  }, [examDate]);
+
+  const markDone = (chapterId) => {
+    setProgress((prev) => ({ ...prev, [chapterId]: !prev[chapterId] }));
+  };
+
+  const goToChapter = (chapterId) => {
+    setActiveChapterId(chapterId);
+    setView('course');
+  };
+
+  const daysLeft = Math.ceil((new Date(examDate) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="mark">ANDRY</span>
+          <span className="tag">Droit du Travail · Révision</span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <span className="exam-countdown" title="Date d'examen">
+            {daysLeft >= 0 ? `Examen dans J-${daysLeft}` : 'Bonne chance !'}
+            {' · '}
+            <input
+              type="date"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              style={{ background: 'transparent', border: 'none', color: 'inherit', font: 'inherit', colorScheme: 'dark' }}
+            />
+          </span>
+          <div className="lang-toggle">
+            <button className={lang === 'fr' ? 'active' : ''} onClick={() => setLang('fr')}>FR</button>
+            <button className={lang === 'mg' ? 'active' : ''} onClick={() => setLang('mg')}>MG</button>
+          </div>
+        </div>
+      </header>
+
+      <div className="layout">
+        <Sidebar view={view} setView={setView} />
+        <main className="main">
+          <div className="main-inner">
+            {view === 'home' && <Home setView={setView} progress={progress} lang={lang} />}
+            {view === 'map' && (
+              <div>
+                <div className="eyebrow">Vue d'ensemble</div>
+                <h1 className="page-title">Carte du cours</h1>
+                <p className="page-sub">Clique sur un chapitre pour l'ouvrir directement dans les fiches de cours.</p>
+                <CourseMap onSelectChapter={goToChapter} progress={progress} />
+              </div>
+            )}
+            {view === 'course' && (
+              <CourseViewer
+                lang={lang}
+                activeChapterId={activeChapterId}
+                setActiveChapterId={setActiveChapterId}
+                onMarkDone={markDone}
+                progress={progress}
+              />
+            )}
+            {view === 'flashcards' && <Flashcards lang={lang} />}
+            {view === 'quiz' && <Quiz lang={lang} />}
+            {view === 'methodo' && <Methodologie lang={lang} goToCas={() => setView('cas')} />}
+            {view === 'cas' && <CasPratique />}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
